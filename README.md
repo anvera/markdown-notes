@@ -55,6 +55,18 @@ scripts/build-app.sh          # -> build/Markdown Notes.app (release)
 open "build/Markdown Notes.app"
 ```
 
+### Installing and updating
+
+```sh
+scripts/install.sh            # build and install/update /Applications/Markdown Notes.app
+scripts/install.sh --open     # ...and launch it afterwards
+```
+
+If the installed app is running, the script asks it to quit first (so you're prompted to save
+unsaved changes; cancelling stops the install) and relaunches it when done. It only replaces an
+app with Markdown Notes' bundle identifier, and warns when installing uncommitted changes.
+Set `INSTALL_DIR` to install somewhere other than `/Applications`.
+
 For development, `swift run` also works, and you can open `Package.swift` in Xcode.
 
 The app icon is drawn in code: edit `scripts/make-icon.swift` and run `swift scripts/make-icon.swift`
