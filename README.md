@@ -89,3 +89,8 @@ to regenerate `Support/AppIcon.icns` (plus `Support/AppIcon-1024.png` for previe
 Markdown parsing uses [swift-cmark](https://github.com/swiftlang/swift-cmark) (GitHub's cmark-gfm).
 Raw HTML in documents is allowed, but dangerous tags are filtered and the preview runs with
 JavaScript disabled.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The Markdown mark used in the app icon is public domain
+([CC0](https://github.com/dcurtis/markdown-mark)).
