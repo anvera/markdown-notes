@@ -13,7 +13,9 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 230, max: 400)
         } detail: {
             HSplitView {
-                MarkdownEditor(text: $document.text, documentID: document.loadID, findController: findController)
+                MarkdownEditor(text: $document.text, documentID: document.loadID,
+                               isHighlightingEnabled: document.isSyntaxHighlightingEnabled,
+                               findController: findController)
                     .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
 
                 if document.showPreview {

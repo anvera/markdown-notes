@@ -8,7 +8,11 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
   - Right-click a shortcut → **Remove from Sidebar**, **Move Up** / **Move Down**, **Show in Finder**.
   - Shortcuts are stored as bookmarks, so they still work if the folder is renamed or moved.
   - Expand a shortcut to browse its subfolders and Markdown files; click a file to open it.
-- **Editor (center):** plain-text Markdown editing. Smart quotes, smart dashes and text replacement are off, so they don't break Markdown syntax.
+- **Editor (center):** plain-text Markdown editing with syntax highlighting: headings are bold
+  and larger, emphasis shows as real bold/italic/strikethrough, code is tinted, links, list markers,
+  quotes, tables and HTML are colored, and syntax characters (`**`, `#`, `` ` ``, `[]()`…) are dimmed.
+  Colors follow light and dark mode. Smart quotes, smart dashes and text replacement are off, so they
+  don't break Markdown syntax.
 - **Preview (right, hideable):** live GitHub-flavored Markdown rendering (tables, task lists,
   strikethrough, autolinks, footnotes) that follows light and dark mode. Relative images and links
   resolve against the document's folder, and clicking a link to another `.md` file opens it.
@@ -26,6 +30,7 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 | Edit | Find… / Find Next / Find Previous (editor, or the page in a cheat sheet) | ⌘F / ⌘G / ⇧⌘G |
 | View | Toggle Sidebar | ⌃⌘S |
 | View | Toggle Preview | ⌥⌘P |
+| View | Toggle Syntax Highlighting (remembered between launches) | |
 | Help | Short Markdown Cheat Sheet (the essentials) | ⇧⌘? |
 | Help | Long Markdown Cheat Sheet (full syntax reference) | ⌥⇧⌘? |
 
@@ -61,6 +66,7 @@ For development, `swift run` also works, and you can open `Package.swift` in Xco
 | `FolderShortcutStore.swift` | Persistent shortcut list (bookmarks in UserDefaults) |
 | `DocumentState.swift` | Current document, open/save/save as/export, unsaved-changes prompts |
 | `MarkdownEditor.swift` | NSTextView-based editor |
+| `MarkdownHighlighter.swift` | Editor syntax highlighting (re-styles only the edited paragraph in long documents) |
 | `MarkdownPreview.swift` | WKWebView preview |
 | `MarkdownRenderer.swift` | cmark-gfm Markdown → HTML, page stylesheet |
 | `PDFExporter.swift` | Paginated PDF export through WebKit printing |

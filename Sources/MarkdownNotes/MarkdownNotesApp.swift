@@ -85,6 +85,7 @@ struct AppCommands: Commands {
         CommandGroup(after: .sidebar) {
             Button("Toggle Preview") { document.showPreview.toggle() }
                 .keyboardShortcut("p", modifiers: [.option, .command])
+            Button("Toggle Syntax Highlighting") { document.isSyntaxHighlightingEnabled.toggle() }
         }
     }
 }

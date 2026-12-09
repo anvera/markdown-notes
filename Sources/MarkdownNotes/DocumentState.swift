@@ -24,6 +24,10 @@ final class DocumentState {
         didSet { UserDefaults.standard.set(showPreview, forKey: "showPreview") }
     }
 
+    var isSyntaxHighlightingEnabled: Bool = UserDefaults.standard.object(forKey: "syntaxHighlighting") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(isSyntaxHighlightingEnabled, forKey: "syntaxHighlighting") }
+    }
+
     var isDirty: Bool { text != savedText }
     var displayName: String { fileURL?.lastPathComponent ?? "Untitled" }
     /// Directory relative links and images in the preview are resolved against.
