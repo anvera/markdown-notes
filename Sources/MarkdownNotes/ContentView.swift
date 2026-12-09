@@ -6,28 +6,23 @@ struct ContentView: View {
     @State private var findController = EditorFindController()
 
     var body: some View {
-        @Bindable var document = document
-
         NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 180, ideal: 230, max: 400)
         } detail: {
-            HSplitView {
-                MarkdownEditor(text: $document.text, documentID: document.loadID,
-                               isHighlightingEnabled: document.isSyntaxHighlightingEnabled,
-                               findController: findController)
-                    .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
-
-                if document.showPreview {
-                    MarkdownPreview(markdown: document.text, baseURL: document.baseDirectory) { url in
-                        DispatchQueue.main.async { document.open(url) }
-                    }
-                    .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
-                }
+            if document.needsDocumentChoice {
+                // No editor until a document has been chosen in the sheet.
+                Color(nsColor: .textBackgroundColor)
+            } else {
+                editorAndPreview
             }
         }
-        .navigationTitle(document.displayName)
+        .navigationTitle(document.needsDocumentChoice ? "Markdown Notes" : document.displayName)
         .navigationSubtitle(document.isDirty ? "Edited" : "")
+        .sheet(isPresented: Binding(get: { document.needsDocumentChoice }, set: { _ in })) {
+            DocumentChooserView()
+                .interactiveDismissDisabled()
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -40,5 +35,22 @@ struct ContentView: View {
         }
         .frame(minWidth: 700, minHeight: 400)
         .focusedSceneValue(\.findActions, findController.actions)
+    }
+
+    private var editorAndPreview: some View {
+        @Bindable var document = document
+        return HSplitView {
+            MarkdownEditor(text: $document.text, documentID: document.loadID,
+                           isHighlightingEnabled: document.isSyntaxHighlightingEnabled,
+                           findController: findController)
+                .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
+
+            if document.showPreview {
+                MarkdownPreview(markdown: document.text, baseURL: document.baseDirectory) { url in
+                    DispatchQueue.main.async { document.open(url) }
+                }
+                .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
     }
 }

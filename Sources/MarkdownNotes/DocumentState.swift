@@ -19,6 +19,11 @@ final class DocumentState {
     private(set) var loadID = UUID()
     /// Bumped after writing files, so the sidebar can refresh folder listings.
     private(set) var fileSystemGeneration = 0
+    /// True until the user has opened a document or started a blank one. While it is set,
+    /// the window shows the document chooser instead of the editor.
+    private(set) var needsDocumentChoice = true
+
+    let recentDocuments = RecentDocuments()
 
     var showPreview: Bool = UserDefaults.standard.object(forKey: "showPreview") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showPreview, forKey: "showPreview") }
@@ -65,12 +70,14 @@ final class DocumentState {
     /// Saves to the current file, or asks for a location if the document has never been saved.
     @discardableResult
     func save() -> Bool {
+        guard !needsDocumentChoice else { return false }
         guard let url = fileURL else { return saveAs() }
         return write(to: url)
     }
 
     @discardableResult
     func saveAs() -> Bool {
+        guard !needsDocumentChoice else { return false }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.markdown]
         panel.allowsOtherFileTypes = true
@@ -82,6 +89,7 @@ final class DocumentState {
     }
 
     func exportPDF() {
+        guard !needsDocumentChoice else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]
         panel.canCreateDirectories = true
@@ -131,6 +139,7 @@ final class DocumentState {
                 ?? String(data: data, encoding: .utf16)
                 ?? String(decoding: data, as: UTF8.self)
             replaceContents(text: contents, url: url)
+            recentDocuments.note(url)
         } catch {
             Self.presentError(error, message: "“\(url.lastPathComponent)” couldn’t be opened.")
         }
@@ -142,6 +151,7 @@ final class DocumentState {
             savedText = text
             fileURL = url
             fileSystemGeneration += 1
+            recentDocuments.note(url)
             return true
         } catch {
             Self.presentError(error, message: "The document couldn’t be saved.")
@@ -154,6 +164,7 @@ final class DocumentState {
         savedText = text
         fileURL = url
         loadID = UUID()
+        needsDocumentChoice = false
     }
 
     static func presentError(_ error: Error, message: String) {

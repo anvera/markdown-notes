@@ -74,13 +74,17 @@ struct AppCommands: Commands {
                 .keyboardShortcut("t", modifiers: [.control, .command])
         }
         CommandGroup(replacing: .saveItem) {
-            Button("Save") { document.save() }
-                .keyboardShortcut("s")
-            Button("Save As…") { document.saveAs() }
-                .keyboardShortcut("s", modifiers: [.shift, .command])
-            Divider()
-            Button("Export as PDF…") { document.exportPDF() }
-                .keyboardShortcut("e", modifiers: [.shift, .command])
+            // Nothing to save until a document has been chosen at launch.
+            Group {
+                Button("Save") { document.save() }
+                    .keyboardShortcut("s")
+                Button("Save As…") { document.saveAs() }
+                    .keyboardShortcut("s", modifiers: [.shift, .command])
+                Divider()
+                Button("Export as PDF…") { document.exportPDF() }
+                    .keyboardShortcut("e", modifiers: [.shift, .command])
+            }
+            .disabled(document.needsDocumentChoice)
         }
         CommandGroup(after: .sidebar) {
             Button("Toggle Preview") { document.showPreview.toggle() }

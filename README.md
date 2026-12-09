@@ -17,6 +17,13 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
   strikethrough, autolinks, footnotes) that follows light and dark mode. Relative images and links
   resolve against the document's folder, and clicking a link to another `.md` file opens it.
 
+## Starting up
+
+At launch the window asks you to choose a document: one of your recently opened or saved files
+(double-click it, or select it and press **Open**), another file (**Open Other…**), or
+**New Blank Document**. The chooser can't be dismissed without choosing; files opened from Finder
+skip it.
+
 ## Menus and shortcuts
 
 | Menu | Command | Shortcut |
@@ -70,6 +77,8 @@ For development, `swift run` also works, and you can open `Package.swift` in Xco
 | `MarkdownPreview.swift` | WKWebView preview |
 | `MarkdownRenderer.swift` | cmark-gfm Markdown → HTML, page stylesheet |
 | `PDFExporter.swift` | Paginated PDF export through WebKit printing |
+| `DocumentChooserView.swift` | Launch-time chooser: recent documents, Open Other…, New Blank Document |
+| `RecentDocuments.swift` | Persistent recent-documents list (bookmarks in UserDefaults) |
 | `CheatSheet.swift` | Help-menu cheat sheet content and HTML |
 | `CheatSheetView.swift` | Cheat sheet window, with its find bar |
 | `FindCommands.swift` | Edit → Find commands, routed to the front window |
