@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(DocumentState.self) private var document
     @State private var columnVisibility = NavigationSplitViewVisibility.all
+    @State private var findController = EditorFindController()
 
     var body: some View {
         @Bindable var document = document
@@ -12,7 +13,7 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 230, max: 400)
         } detail: {
             HSplitView {
-                MarkdownEditor(text: $document.text, documentID: document.loadID)
+                MarkdownEditor(text: $document.text, documentID: document.loadID, findController: findController)
                     .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
 
                 if document.showPreview {
@@ -36,5 +37,6 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 700, minHeight: 400)
+        .focusedSceneValue(\.findActions, findController.actions)
     }
 }

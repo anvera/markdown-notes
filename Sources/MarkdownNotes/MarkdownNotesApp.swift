@@ -16,6 +16,33 @@ struct MarkdownNotesApp: App {
         .commands {
             SidebarCommands()
             AppCommands(document: appDelegate.document, shortcuts: appDelegate.shortcuts)
+            FindCommands()
+            HelpCommands()
+        }
+
+        Window(CheatSheet.short.title, id: CheatSheet.short.windowID) {
+            CheatSheetView(sheet: .short)
+        }
+        .defaultSize(width: 820, height: 760)
+        .commandsRemoved() // reached from the Help menu, not listed in the Window menu
+
+        Window(CheatSheet.long.title, id: CheatSheet.long.windowID) {
+            CheatSheetView(sheet: .long)
+        }
+        .defaultSize(width: 1000, height: 800)
+        .commandsRemoved()
+    }
+}
+
+struct HelpCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .help) {
+            Button("Short Markdown Cheat Sheet") { openWindow(id: CheatSheet.short.windowID) }
+                .keyboardShortcut("/", modifiers: [.shift, .command])
+            Button("Long Markdown Cheat Sheet") { openWindow(id: CheatSheet.long.windowID) }
+                .keyboardShortcut("/", modifiers: [.option, .shift, .command])
         }
     }
 }

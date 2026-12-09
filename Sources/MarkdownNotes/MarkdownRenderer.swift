@@ -42,7 +42,8 @@ enum MarkdownRenderer {
 
     /// A complete HTML page with styling, wrapping the rendered fragment.
     /// - Parameter forPrint: forces the light theme, for PDF export.
-    static func page(bodyHTML: String, forPrint: Bool = false) -> String {
+    /// - Parameter extraCSS: additional rules appended after the base stylesheet.
+    static func page(bodyHTML: String, forPrint: Bool = false, extraCSS: String = "") -> String {
         """
         <!doctype html>
         <html>
@@ -50,7 +51,7 @@ enum MarkdownRenderer {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="\(forPrint ? "light" : "light dark")">
-        <style>\(stylesheet(forPrint: forPrint))</style>
+        <style>\(stylesheet(forPrint: forPrint))\(extraCSS)</style>
         </head>
         <body><article id="content" class="markdown-body">\(bodyHTML)</article></body>
         </html>

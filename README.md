@@ -23,8 +23,13 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 | File | Save | ⌘S |
 | File | Save As… | ⇧⌘S |
 | File | Export as PDF… | ⇧⌘E |
+| Edit | Find… / Find Next / Find Previous (editor, or the page in a cheat sheet) | ⌘F / ⌘G / ⇧⌘G |
 | View | Toggle Sidebar | ⌃⌘S |
 | View | Toggle Preview | ⌥⌘P |
+| Help | Short Markdown Cheat Sheet (the essentials) | ⇧⌘? |
+| Help | Long Markdown Cheat Sheet (full syntax reference) | ⌥⇧⌘? |
+
+The cheat sheets show each element's syntax next to its result, rendered by the same engine as the preview.
 
 If there are unsaved changes, you're asked to save them before opening another file, creating a new
 one, or quitting.
@@ -59,6 +64,9 @@ For development, `swift run` also works, and you can open `Package.swift` in Xco
 | `MarkdownPreview.swift` | WKWebView preview |
 | `MarkdownRenderer.swift` | cmark-gfm Markdown → HTML, page stylesheet |
 | `PDFExporter.swift` | Paginated PDF export through WebKit printing |
+| `CheatSheet.swift` | Help-menu cheat sheet content and HTML |
+| `CheatSheetView.swift` | Cheat sheet window, with its find bar |
+| `FindCommands.swift` | Edit → Find commands, routed to the front window |
 
 Markdown parsing uses [swift-cmark](https://github.com/swiftlang/swift-cmark) (GitHub's cmark-gfm).
 Raw HTML in documents is allowed, but dangerous tags are filtered and the preview runs with

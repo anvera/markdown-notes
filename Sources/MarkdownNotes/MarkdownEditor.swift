@@ -7,6 +7,8 @@ struct MarkdownEditor: NSViewRepresentable {
     @Binding var text: String
     /// Changes when a different document is loaded; the undo history is cleared then.
     let documentID: UUID
+    /// Receives the text view so Edit → Find commands can reach it.
+    var findController: EditorFindController?
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -38,6 +40,7 @@ struct MarkdownEditor: NSViewRepresentable {
             return style
         }()
         textView.string = text
+        findController?.textView = textView
 
         context.coordinator.documentID = documentID
         return scrollView
