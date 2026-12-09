@@ -95,85 +95,148 @@ private struct EmptySidebarPlaceholder: View {
 private struct FolderShortcutRow: View {
     let shortcut: FolderShortcut
     @Environment(FolderShortcutStore.self) private var store
-    @State private var isExpanded = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            if isExpanded {
-                FolderContents(directory: shortcut.url)
+        FolderRow(url: shortcut.url, title: shortcut.name,
+                  systemImage: shortcut.exists ? "folder" : "questionmark.folder",
+                  isDimmed: !shortcut.exists) {
+            Button("Show in Finder") {
+                NSWorkspace.shared.activateFileViewerSelecting([shortcut.url])
             }
-        } label: {
-            Label {
-                Text(shortcut.name)
-            } icon: {
-                Image(systemName: shortcut.exists ? "folder" : "questionmark.folder")
-            }
-            .foregroundStyle(shortcut.exists ? .primary : .secondary)
-            .help(shortcut.url.path)
-            .contextMenu {
-                Button("Show in Finder") {
-                    NSWorkspace.shared.activateFileViewerSelecting([shortcut.url])
-                }
-                .disabled(!shortcut.exists)
-                Divider()
-                Button("Move Up") { store.moveUp(shortcut) }
-                    .disabled(store.shortcuts.first?.id == shortcut.id)
-                Button("Move Down") { store.moveDown(shortcut) }
-                    .disabled(store.shortcuts.last?.id == shortcut.id)
-                Divider()
-                Button("Remove from Sidebar") {
-                    store.remove(shortcut)
-                }
+            .disabled(!shortcut.exists)
+            Divider()
+            Button("Move Up") { store.moveUp(shortcut) }
+                .disabled(store.shortcuts.first?.id == shortcut.id)
+            Button("Move Down") { store.moveDown(shortcut) }
+                .disabled(store.shortcuts.last?.id == shortcut.id)
+            Divider()
+            Button("Remove from Sidebar") {
+                store.remove(shortcut)
             }
         }
     }
 }
 
-/// Lists the subfolders and Markdown files directly inside `directory`.
-private struct FolderContents: View {
-    let directory: URL
-    @Environment(DocumentState.self) private var document
-    @State private var entries: [Entry] = []
-    @State private var loaded = false
+/// An expandable folder row. Its contents are read when it is expanded and kept up to date
+/// while it stays expanded.
+///
+/// The loading is triggered from the label row, which always exists. An `.onAppear` on the
+/// contents can't do it: inside a List, an empty group produces no rows, so it never
+/// "appears" and the folder would never be read.
+private struct FolderRow<MenuItems: View>: View {
+    let url: URL
+    let title: String
+    let systemImage: String
+    var isDimmed = false
+    @ViewBuilder let menuItems: () -> MenuItems
 
+    @Environment(DocumentState.self) private var document
+    @State private var isExpanded = false
+    @State private var listing: FolderListing
+
+    init(url: URL, title: String, systemImage: String, isDimmed: Bool = false,
+         @ViewBuilder menuItems: @escaping () -> MenuItems) {
+        self.url = url
+        self.title = title
+        self.systemImage = systemImage
+        self.isDimmed = isDimmed
+        self.menuItems = menuItems
+        _listing = State(initialValue: FolderListing(directory: url))
+    }
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            FolderContents(listing: listing)
+        } label: {
+            Label(title, systemImage: systemImage)
+                .foregroundStyle(isDimmed ? .secondary : .primary)
+                .help(url.path)
+                .contextMenu(menuItems: menuItems)
+                .onChange(of: isExpanded) {
+                    if isExpanded {
+                        listing.reload()
+                        listing.startWatching()
+                    } else {
+                        listing.stopWatching()
+                    }
+                }
+                .onChange(of: document.fileSystemGeneration) {
+                    if isExpanded { listing.reload() }
+                }
+        }
+    }
+}
+
+/// Rows for the subfolders and Markdown files in a folder listing.
+private struct FolderContents: View {
+    let listing: FolderListing
+    @Environment(DocumentState.self) private var document
+
+    var body: some View {
+        if listing.isLoaded && listing.entries.isEmpty {
+            Text(listing.error == nil ? "No Markdown files" : "Can’t read this folder")
+                .font(.callout)
+                .foregroundStyle(.tertiary)
+                .help(listing.error?.localizedDescription ?? "")
+                .selectionDisabled()
+        }
+        ForEach(listing.entries) { entry in
+            if entry.isFolder {
+                FolderRow(url: entry.url, title: entry.url.lastPathComponent, systemImage: "folder") {
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([entry.url])
+                    }
+                }
+            } else {
+                Label(entry.url.lastPathComponent, systemImage: "doc.text")
+                    .tag(entry.url as URL?)
+                    .contextMenu {
+                        Button("Open") { document.open(entry.url) }
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([entry.url])
+                        }
+                    }
+            }
+        }
+    }
+}
+
+/// The subfolders and Markdown files directly inside a folder, optionally watched for changes.
+@MainActor
+@Observable
+final class FolderListing {
     struct Entry: Identifiable, Hashable {
         let url: URL
         let isFolder: Bool
         var id: URL { url }
     }
 
-    var body: some View {
-        Group {
-            if loaded && entries.isEmpty {
-                Text("No Markdown files")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-                    .selectionDisabled()
-            }
-            ForEach(entries) { entry in
-                if entry.isFolder {
-                    SubfolderRow(url: entry.url)
-                } else {
-                    Label(entry.url.lastPathComponent, systemImage: "doc.text")
-                        .tag(entry.url as URL?)
-                        .contextMenu {
-                            Button("Open") { document.open(entry.url) }
-                            Button("Show in Finder") {
-                                NSWorkspace.shared.activateFileViewerSelecting([entry.url])
-                            }
-                        }
-                }
-            }
-        }
-        .onAppear(perform: reload)
-        .onChange(of: document.fileSystemGeneration) { reload() }
+    let directory: URL
+    private(set) var entries: [Entry] = []
+    private(set) var isLoaded = false
+    private(set) var error: Error?
+
+    @ObservationIgnored nonisolated(unsafe) private var watcher: DispatchSourceFileSystemObject?
+
+    init(directory: URL) {
+        self.directory = directory
     }
 
-    private func reload() {
+    deinit {
+        watcher?.cancel()
+    }
+
+    func reload() {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
-        let urls = (try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]
-        )) ?? []
+        let urls: [URL]
+        do {
+            urls = try FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+            error = nil
+        } catch {
+            urls = []
+            self.error = error
+        }
 
         entries = urls.compactMap { url -> Entry? in
             let url = url.standardizedFileURL
@@ -187,27 +250,27 @@ private struct FolderContents: View {
             if a.isFolder != b.isFolder { return a.isFolder }
             return a.url.lastPathComponent.localizedStandardCompare(b.url.lastPathComponent) == .orderedAscending
         }
-        loaded = true
+        isLoaded = true
     }
-}
 
-private struct SubfolderRow: View {
-    let url: URL
-    @State private var isExpanded = false
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            if isExpanded {
-                FolderContents(directory: url)
-            }
-        } label: {
-            Label(url.lastPathComponent, systemImage: "folder")
-                .contextMenu {
-                    Button("Show in Finder") {
-                        NSWorkspace.shared.activateFileViewerSelecting([url])
-                    }
-                }
+    /// Reloads whenever an entry is added, removed or renamed in the folder (e.g. from Finder).
+    func startWatching() {
+        guard watcher == nil else { return }
+        let descriptor = open(directory.path, O_EVTONLY)
+        guard descriptor >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(
+            fileDescriptor: descriptor, eventMask: [.write, .delete, .rename, .link], queue: .main)
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated { self?.reload() }
         }
+        source.setCancelHandler { close(descriptor) }
+        source.resume()
+        watcher = source
+    }
+
+    func stopWatching() {
+        watcher?.cancel()
+        watcher = nil
     }
 }
 
