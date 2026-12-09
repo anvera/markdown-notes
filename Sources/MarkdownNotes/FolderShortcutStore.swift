@@ -58,8 +58,16 @@ final class FolderShortcutStore {
         save()
     }
 
-    func move(fromOffsets source: IndexSet, toOffset destination: Int) {
-        shortcuts.move(fromOffsets: source, toOffset: destination)
+    func moveUp(_ shortcut: FolderShortcut) {
+        guard let index = shortcuts.firstIndex(where: { $0.id == shortcut.id }), index > 0 else { return }
+        shortcuts.swapAt(index, index - 1)
+        save()
+    }
+
+    func moveDown(_ shortcut: FolderShortcut) {
+        guard let index = shortcuts.firstIndex(where: { $0.id == shortcut.id }),
+              index < shortcuts.count - 1 else { return }
+        shortcuts.swapAt(index, index + 1)
         save()
     }
 

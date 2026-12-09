@@ -7,23 +7,36 @@ struct SidebarView: View {
     @Environment(DocumentState.self) private var document
     @Environment(FolderShortcutStore.self) private var store
 
+    @State private var isDropTargeted = false
+
     var body: some View {
+        // Note: SwiftUI's `.onInsert`/`.onMove` on a List whose rows are DisclosureGroups
+        // crashes inside SwiftUI (OutlineListCoordinator performDropInsertion), so drops
+        // are handled by a plain `.onDrop` on the whole sidebar instead.
         List(selection: selection) {
             Section("Folders") {
                 ForEach(store.shortcuts) { shortcut in
                     FolderShortcutRow(shortcut: shortcut)
-                }
-                .onMove { store.move(fromOffsets: $0, toOffset: $1) }
-                .onInsert(of: [.fileURL]) { index, providers in
-                    Task { store.insert(await providers.fileURLs(), at: index) }
                 }
             }
         }
         .listStyle(.sidebar)
         .overlay {
             if store.shortcuts.isEmpty {
-                EmptySidebarDropZone()
+                EmptySidebarPlaceholder(isTargeted: isDropTargeted)
+            } else if isDropTargeted {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .padding(4)
+                    .allowsHitTesting(false)
             }
+        }
+        .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+            Task {
+                let folders = await providers.fileURLs().filter(FolderShortcutStore.isFolder)
+                store.insert(folders)
+            }
+            return true
         }
         .safeAreaInset(edge: .bottom) {
             HStack {
@@ -54,10 +67,9 @@ struct SidebarView: View {
     }
 }
 
-/// Shown when there are no shortcuts; accepts folder drops.
-private struct EmptySidebarDropZone: View {
-    @Environment(FolderShortcutStore.self) private var store
-    @State private var isTargeted = false
+/// Shown when there are no shortcuts. Drops are handled by the sidebar's `.onDrop`.
+private struct EmptySidebarPlaceholder: View {
+    let isTargeted: Bool
 
     var body: some View {
         VStack(spacing: 8) {
@@ -76,11 +88,7 @@ private struct EmptySidebarDropZone: View {
                 .foregroundStyle(isTargeted ? Color.accentColor : .clear)
                 .padding(10)
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            let folders = urls.filter(FolderShortcutStore.isFolder)
-            store.insert(folders)
-            return !folders.isEmpty
-        } isTargeted: { isTargeted = $0 }
+        .allowsHitTesting(false)
     }
 }
 
@@ -107,6 +115,11 @@ private struct FolderShortcutRow: View {
                     NSWorkspace.shared.activateFileViewerSelecting([shortcut.url])
                 }
                 .disabled(!shortcut.exists)
+                Divider()
+                Button("Move Up") { store.moveUp(shortcut) }
+                    .disabled(store.shortcuts.first?.id == shortcut.id)
+                Button("Move Down") { store.moveDown(shortcut) }
+                    .disabled(store.shortcuts.last?.id == shortcut.id)
                 Divider()
                 Button("Remove from Sidebar") {
                     store.remove(shortcut)

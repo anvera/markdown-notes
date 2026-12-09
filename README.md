@@ -3,11 +3,10 @@
 A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 
 - **Sidebar (left, hideable):** folder shortcuts, like Finder's sidebar favorites.
-  - Drag a folder from Finder onto the sidebar to add it (you can drop it between existing
-    shortcuts). You can also use the **+ Add Folder** button or **File → Add Folder to Sidebar…** (⌃⌘T).
-  - Right-click a shortcut → **Remove from Sidebar** / **Show in Finder**.
-  - Drag shortcuts to reorder them. Shortcuts are stored as bookmarks, so they still work if
-    the folder is renamed or moved.
+  - Drag a folder from Finder onto the sidebar to add it, or use the **+ Add Folder** button or
+    **File → Add Folder to Sidebar…** (⌃⌘T).
+  - Right-click a shortcut → **Remove from Sidebar**, **Move Up** / **Move Down**, **Show in Finder**.
+  - Shortcuts are stored as bookmarks, so they still work if the folder is renamed or moved.
   - Expand a shortcut to browse its subfolders and Markdown files; click a file to open it.
 - **Editor (center):** plain-text Markdown editing. Smart quotes, smart dashes and text replacement are off, so they don't break Markdown syntax.
 - **Preview (right, hideable):** live GitHub-flavored Markdown rendering (tables, task lists,
