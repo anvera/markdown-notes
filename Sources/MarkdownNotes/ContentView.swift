@@ -11,18 +11,21 @@ struct ContentView: View {
                 .navigationSplitViewColumnWidth(min: 180, ideal: 230, max: 400)
         } detail: {
             if document.needsDocumentChoice {
-                // No editor until a document has been chosen in the sheet.
-                Color(nsColor: .textBackgroundColor)
+                // No editor until a document has been chosen. This is deliberately not a sheet:
+                // AppKit refuses to quit while a window has a sheet attached.
+                ZStack {
+                    Color(nsColor: .windowBackgroundColor)
+                    DocumentChooserView()
+                        .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+                        .padding(24)
+                }
             } else {
                 editorAndPreview
             }
         }
         .navigationTitle(document.needsDocumentChoice ? "Markdown Notes" : document.displayName)
         .navigationSubtitle(document.isDirty ? "Edited" : "")
-        .sheet(isPresented: Binding(get: { document.needsDocumentChoice }, set: { _ in })) {
-            DocumentChooserView()
-                .interactiveDismissDisabled()
-        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

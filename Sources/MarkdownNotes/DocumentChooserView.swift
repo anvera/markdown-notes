@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Shown at launch until the user opens a document or starts a blank one.
-/// It has no Cancel: closing it requires choosing one of the options.
+/// Shown in the main window at launch until the user opens a document or starts a blank one.
+/// There is no Cancel: the editor only appears once one of the options is chosen.
 struct DocumentChooserView: View {
     @Environment(DocumentState.self) private var document
     @State private var selection: URL?
@@ -12,9 +12,9 @@ struct DocumentChooserView: View {
 
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: "doc.richtext")
-                    .font(.system(size: 34))
-                    .foregroundStyle(.tint)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Markdown Notes")
                         .font(.title2.bold())

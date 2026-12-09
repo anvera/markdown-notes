@@ -21,8 +21,8 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 
 At launch the window asks you to choose a document: one of your recently opened or saved files
 (double-click it, or select it and press **Open**), another file (**Open Other…**), or
-**New Blank Document**. The chooser can't be dismissed without choosing; files opened from Finder
-skip it.
+**New Blank Document**. There's no editor until you choose (File → New and Open… count as choices),
+but you can still quit with ⌘Q. Files opened from Finder skip the chooser.
 
 ## Menus and shortcuts
 
@@ -56,6 +56,9 @@ open "build/Markdown Notes.app"
 ```
 
 For development, `swift run` also works, and you can open `Package.swift` in Xcode.
+
+The app icon is drawn in code: edit `scripts/make-icon.swift` and run `swift scripts/make-icon.swift`
+to regenerate `Support/AppIcon.icns` (plus `Support/AppIcon-1024.png` for previewing).
 
 ### Command-line PDF export
 
