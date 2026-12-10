@@ -2,6 +2,8 @@
 
 A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 
+![Markdown Notes: folder sidebar, syntax-highlighted editor and live preview](docs/screenshot.png)
+
 - **Sidebar (left, hideable):** folder shortcuts, like Finder's sidebar favorites.
   - Drag a folder from Finder onto the sidebar to add it, or use the **+ Add Folder** button or
     **File → Add Folder to Sidebar…** (⌃⌘T).

@@ -65,7 +65,8 @@ final class MarkdownHighlighter {
     private static let blockquote = regex(#"^ {0,3}(?:>[ \t]?)+"#)
     private static let listItem = regex(#"^[ \t]*([-*+]|\d{1,9}[.)])([ \t]+)(\[[ xX]\](?=[ \t]))?"#)
     private static let tableDelimiter = regex(#"^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$"#)
-    private static let referenceDefinition = regex(#"^ {0,3}(\[[^\]]+\]):[ \t]*(\S+)(.*)$"#)
+    private static let referenceDefinition = regex(#"^ {0,3}(\[(?!\^)[^\]]+\]):[ \t]*(\S+)(.*)$"#)
+    private static let footnoteDefinition = regex(#"^ {0,3}(\[\^[^\]\s]+\]:)"#)
 
     private static let codeSpan = regex(#"(`+)(?!`)(.+?)(?<!`)\1(?!`)"#)
     private static let escape = regex(#"\\[!-/:-@\[-`{-~]"#)
@@ -216,6 +217,15 @@ final class MarkdownHighlighter {
                 storage.addAttribute(.foregroundColor, value: urlColor, range: match.range(at: 2))
                 storage.addAttribute(.foregroundColor, value: markerColor, range: match.range(at: 3))
                 previousWasParagraph = false
+                continue
+            }
+
+            // Footnote definition: color the label; the note itself is ordinary text.
+            if first == "[", let match = Self.footnoteDefinition.firstMatch(in: string, range: line) {
+                storage.addAttribute(.foregroundColor, value: linkColor, range: match.range(at: 1))
+                let rest = NSRange(location: NSMaxRange(match.range), length: NSMaxRange(line) - NSMaxRange(match.range))
+                styleInline(in: rest, storage: storage, text: text)
+                previousWasParagraph = true
                 continue
             }
 
