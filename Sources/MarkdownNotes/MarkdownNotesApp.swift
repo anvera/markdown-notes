@@ -80,6 +80,8 @@ struct AppCommands: Commands {
                     .keyboardShortcut("s")
                 Button("Save As…") { document.saveAs() }
                     .keyboardShortcut("s", modifiers: [.shift, .command])
+                Toggle("Autosave", isOn: Binding(get: { document.isAutosaveEnabled },
+                                                 set: { document.isAutosaveEnabled = $0 }))
                 Divider()
                 Button("Export as PDF…") { document.exportPDF() }
                     .keyboardShortcut("e", modifiers: [.shift, .command])

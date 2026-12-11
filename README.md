@@ -35,6 +35,7 @@ but you can still quit with ⌘Q. Files opened from Finder skip the chooser.
 | File | Add Folder to Sidebar… | ⌃⌘T |
 | File | Save | ⌘S |
 | File | Save As… | ⇧⌘S |
+| File | Autosave (on by default, remembered between launches) | |
 | File | Export as PDF… | ⇧⌘E |
 | Edit | Find… / Find Next / Find Previous (editor, or the page in a cheat sheet) | ⌘F / ⌘G / ⇧⌘G |
 | View | Toggle Sidebar | ⌃⌘S |
@@ -53,6 +54,8 @@ document or quit. The status under the window title shows **Saving…** or **Sav
 
 - A new document has no file until you save it once (⌘S). Until then, you're asked whether to save it
   before opening another file, creating a new one, or quitting.
+- Turn it off with **File → Autosave**. Then changes are only saved with ⌘S, and you're asked about
+  unsaved changes as above.
 - Autosave never overwrites changes made by another app, recreates a file that was moved or deleted, or
   converts a file that isn't UTF-8. The status says so instead, and ⌘S lets you decide.
 

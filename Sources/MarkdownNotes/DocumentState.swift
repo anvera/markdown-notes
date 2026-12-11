@@ -35,6 +35,16 @@ final class DocumentState {
         didSet { UserDefaults.standard.set(isSyntaxHighlightingEnabled, forKey: "syntaxHighlighting") }
     }
 
+    /// File → Autosave. Turning it on saves pending changes shortly after; turning it off
+    /// cancels a pending save.
+    var isAutosaveEnabled: Bool = UserDefaults.standard.object(forKey: "autosave") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(isAutosaveEnabled, forKey: "autosave")
+            autosaveProblem = nil
+            scheduleAutosave()
+        }
+    }
+
     var isDirty: Bool { text != savedText }
     var displayName: String { fileURL?.lastPathComponent ?? "Untitled" }
     /// Directory relative links and images in the preview are resolved against.
@@ -43,7 +53,7 @@ final class DocumentState {
     /// Save state shown under the window title.
     var statusText: String {
         guard isDirty else { return hasBeenSaved ? "Saved" : "" }
-        guard fileURL != nil else { return "Edited" }
+        guard fileURL != nil, isAutosaveEnabled else { return "Edited" }
         return autosaveProblem?.statusText ?? "Saving…"
     }
 
@@ -178,7 +188,7 @@ final class DocumentState {
     private func scheduleAutosave() {
         autosaveTask?.cancel()
         autosaveTask = nil
-        guard fileURL != nil, isDirty else {
+        guard isAutosaveEnabled, fileURL != nil, isDirty else {
             firstUnsavedEdit = nil
             return
         }
@@ -194,10 +204,10 @@ final class DocumentState {
     }
 
     /// Writes pending changes to the document's file now, without ever showing an alert.
-    /// Does nothing for a document that has no file yet.
+    /// Does nothing for a document that has no file yet, or when autosave is off.
     func autosave() {
         cancelPendingAutosave()
-        guard let url = fileURL, isDirty else { return }
+        guard isAutosaveEnabled, let url = fileURL, isDirty else { return }
         guard isUTF8 else {
             autosaveProblem = .notUTF8
             return
