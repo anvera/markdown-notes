@@ -7,6 +7,8 @@ struct MarkdownPreview: NSViewRepresentable {
     let markdown: String
     /// Directory that relative image and link paths resolve against.
     let baseURL: URL?
+    /// While hidden, edits aren't rendered; the preview catches up when shown again.
+    var isVisible = true
     /// Called when a link to another Markdown file is clicked.
     let openMarkdownFile: (URL) -> Void
 
@@ -23,7 +25,7 @@ struct MarkdownPreview: NSViewRepresentable {
 
     func updateNSView(_ webView: WKWebView, context: Context) {
         context.coordinator.openMarkdownFile = openMarkdownFile
-        context.coordinator.update(markdown: markdown, baseURL: baseURL)
+        context.coordinator.update(markdown: markdown, baseURL: baseURL, isVisible: isVisible)
     }
 
     /// Page scripts are disabled: the preview only shows the document. The app's own
@@ -44,7 +46,9 @@ struct MarkdownPreview: NSViewRepresentable {
         private var shownHTML: String?
         private var latestHTML = ""
 
-        func update(markdown: String, baseURL: URL?) {
+        func update(markdown: String, baseURL: URL?, isVisible: Bool = true) {
+            // A hidden preview still loads a new document's page, so showing it doesn't flash.
+            guard isVisible || loadedBaseURL != .some(baseURL) else { return }
             let html = MarkdownRenderer.htmlFragment(from: markdown)
             latestHTML = html
             guard let webView else { return }

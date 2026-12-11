@@ -18,6 +18,8 @@ A native macOS Markdown editor with live preview, written in SwiftUI + AppKit.
 - **Preview (right, hideable):** live GitHub-flavored Markdown rendering (tables, task lists,
   strikethrough, autolinks, footnotes) that follows light and dark mode. Relative images and links
   resolve against the document's folder, and clicking a link to another `.md` file opens it.
+  It slides in and out when toggled, and comes back at the width you last dragged it to (half the
+  window the first time).
 
 ## Starting up
 
@@ -102,6 +104,7 @@ to regenerate `Support/AppIcon.icns` (plus `Support/AppIcon-1024.png` for previe
 | `DocumentState.swift` | Current document, open/save/save as/export, autosave, unsaved-changes prompts |
 | `MarkdownEditor.swift` | NSTextView-based editor |
 | `MarkdownHighlighter.swift` | Editor syntax highlighting (re-styles only the edited paragraph in long documents) |
+| `EditorPreviewSplitView.swift` | Editor/preview split: slide animation, remembered divider position |
 | `MarkdownPreview.swift` | WKWebView preview |
 | `MarkdownRenderer.swift` | cmark-gfm Markdown → HTML, page stylesheet |
 | `PDFExporter.swift` | Paginated PDF export through WebKit printing |

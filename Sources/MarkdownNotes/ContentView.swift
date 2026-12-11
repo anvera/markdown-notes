@@ -42,18 +42,15 @@ struct ContentView: View {
 
     private var editorAndPreview: some View {
         @Bindable var document = document
-        return HSplitView {
-            MarkdownEditor(text: $document.text, documentID: document.loadID,
-                           isHighlightingEnabled: document.isSyntaxHighlightingEnabled,
-                           findController: findController)
-                .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
-
-            if document.showPreview {
-                MarkdownPreview(markdown: document.text, baseURL: document.baseDirectory) { url in
-                    DispatchQueue.main.async { document.open(url) }
-                }
-                .frame(minWidth: 260, maxWidth: .infinity, maxHeight: .infinity)
+        return EditorPreviewSplitView(
+            isPreviewVisible: document.showPreview,
+            editor: MarkdownEditor(text: $document.text, documentID: document.loadID,
+                                   isHighlightingEnabled: document.isSyntaxHighlightingEnabled,
+                                   findController: findController),
+            preview: MarkdownPreview(markdown: document.text, baseURL: document.baseDirectory,
+                                     isVisible: document.showPreview) { url in
+                DispatchQueue.main.async { document.open(url) }
             }
-        }
+        )
     }
 }

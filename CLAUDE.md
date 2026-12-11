@@ -22,6 +22,7 @@ Markdown Notes is a native macOS Markdown editor: SwiftUI + AppKit, built as a S
 - `DocumentChooserView.swift` + `RecentDocuments.swift`: the launch chooser, which has no Cancel. It's an inline view, **not a sheet**: AppKit refuses to quit while a sheet is attached.
 - `SidebarView.swift` + `FolderShortcutStore.swift`: folder shortcuts, stored as bookmarks in UserDefaults. They list folders and `.md` files and update live through a `DispatchSource` watcher.
 - `MarkdownEditor.swift` (NSTextView wrapper) + `MarkdownHighlighter.swift`: regex-based highlighting. It has a block pass (fences, headings, lists, quotes, tables, definitions) and an inline pass. Documents of 50k+ characters re-highlight only the edited paragraph block, unless the fence state at the end of that block changes.
+- `EditorPreviewSplitView.swift`: an `NSSplitView` holding the editor and preview in `NSHostingView`s. The preview is never removed, only hidden, so its WKWebView doesn't reload and flash. While hidden, `MarkdownPreview(isVisible: false)` skips rendering. The divider slides with a `CADisplayLink`, and its position is saved as a fraction (`previewDividerFraction`), but only when the user drags it. An arranged-subview split view lays out with Auto Layout and ignores the delegate's `resizeSubviewsWithOldSize`, so the code moves the divider with `setPosition` instead. If you un-hide a pane that has never been laid out (zero frame), the split view collapses both panes, so `unhidePreview()` sets both frames first.
 - `MarkdownRenderer.swift`: cmark-gfm (swift-cmark) with GFM extensions, producing an HTML page with CSS. `MarkdownPreview.swift` shows it in a WKWebView with JavaScript off for page content; updates go through `callAsyncJavaScript` in the default client world. `PDFExporter.swift` prints that HTML from an offscreen WKWebView.
 - `CheatSheet*.swift`, `FindCommands.swift`: the Help-menu cheat sheets. ⌘F goes to the focused window (the editor's NSTextFinder or `WKWebView.find`) through the `findActions` focused value.
 
@@ -32,6 +33,7 @@ Markdown Notes is a native macOS Markdown editor: SwiftUI + AppKit, built as a S
 - Closing the last window quits the app (it's a single-window app). Test hooks must not hide or close the main window.
 - swift-markdown's `HTMLFormatter` doesn't escape HTML, so use cmark-gfm.
 - NSTextView undo/redo doesn't reliably call `textDidChange`. `MarkdownEditor` also observes the undo manager's did-undo/did-redo notifications to keep `DocumentState.text` in sync.
+- `cacheDisplay` renders don't include WKWebView content when the window is covered. Use `WKWebView.takeSnapshot` to check what the preview shows.
 - Footnote definitions `[^x]:` must not match the link-reference-definition regex.
 
 ## Verifying changes without seeing the screen
