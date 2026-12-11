@@ -45,8 +45,16 @@ but you can still quit with ⌘Q. Files opened from Finder skip the chooser.
 
 The cheat sheets show each element's syntax next to its result, rendered by the same engine as the preview.
 
-If there are unsaved changes, you're asked to save them before opening another file, creating a new
-one, or quitting.
+## Autosave
+
+Once a document has a file, changes are saved automatically: about a second after you stop typing, at
+least every five seconds while you keep typing, and when you switch to another app, open another
+document or quit. The status under the window title shows **Saving…** or **Saved**.
+
+- A new document has no file until you save it once (⌘S). Until then, you're asked whether to save it
+  before opening another file, creating a new one, or quitting.
+- Autosave never overwrites changes made by another app, recreates a file that was moved or deleted, or
+  converts a file that isn't UTF-8. The status says so instead, and ⌘S lets you decide.
 
 ## Building
 
@@ -88,7 +96,7 @@ to regenerate `Support/AppIcon.icns` (plus `Support/AppIcon-1024.png` for previe
 | `ContentView.swift` | Window layout: sidebar / editor / preview |
 | `SidebarView.swift` | Folder shortcuts list, drag-and-drop, context menus, file browser |
 | `FolderShortcutStore.swift` | Persistent shortcut list (bookmarks in UserDefaults) |
-| `DocumentState.swift` | Current document, open/save/save as/export, unsaved-changes prompts |
+| `DocumentState.swift` | Current document, open/save/save as/export, autosave, unsaved-changes prompts |
 | `MarkdownEditor.swift` | NSTextView-based editor |
 | `MarkdownHighlighter.swift` | Editor syntax highlighting (re-styles only the edited paragraph in long documents) |
 | `MarkdownPreview.swift` | WKWebView preview |

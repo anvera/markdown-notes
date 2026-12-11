@@ -41,6 +41,7 @@ struct MarkdownEditor: NSViewRepresentable {
         textView.string = text
         context.coordinator.highlight(textView)
         findController?.textView = textView
+        context.coordinator.observeUndo(in: textView)
 
         context.coordinator.documentID = documentID
         return scrollView
@@ -91,8 +92,29 @@ struct MarkdownEditor: NSViewRepresentable {
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            syncText(from: textView)
+        }
+
+        private func syncText(from textView: NSTextView) {
             highlight(textView, editedRange: pendingEdit)
             text.wrappedValue = textView.string
+        }
+
+        private weak var textView: NSTextView?
+
+        /// Undo and redo can change the text without a `textDidChange`, which would leave the
+        /// document (and so the preview and autosave) with the old text.
+        func observeUndo(in textView: NSTextView) {
+            self.textView = textView
+            for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(didUndoOrRedo), name: name, object: nil)
+            }
+        }
+
+        @objc private func didUndoOrRedo(_ notification: Notification) {
+            guard let textView, notification.object as? UndoManager === textView.undoManager,
+                  textView.string != text.wrappedValue else { return }
+            syncText(from: textView)
         }
 
         /// Restyles the text: just the edited paragraph in long documents when `editedRange`

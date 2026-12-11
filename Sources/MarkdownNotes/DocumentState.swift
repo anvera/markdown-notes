@@ -11,7 +11,9 @@ extension UTType {
 @Observable
 final class DocumentState {
     /// The text in the editor.
-    var text = ""
+    var text = "" {
+        didSet { scheduleAutosave() }
+    }
     /// The text as it was last loaded from or written to disk.
     private(set) var savedText = ""
     private(set) var fileURL: URL?
@@ -37,6 +39,42 @@ final class DocumentState {
     var displayName: String { fileURL?.lastPathComponent ?? "Untitled" }
     /// Directory relative links and images in the preview are resolved against.
     var baseDirectory: URL? { fileURL?.deletingLastPathComponent() }
+
+    /// Save state shown under the window title.
+    var statusText: String {
+        guard isDirty else { return hasBeenSaved ? "Saved" : "" }
+        guard fileURL != nil else { return "Edited" }
+        return autosaveProblem?.statusText ?? "Saving…"
+    }
+
+    /// Why the last autosave didn't write the file. The changes stay unsaved until a later
+    /// autosave succeeds or the user saves explicitly.
+    enum AutosaveProblem {
+        case changedOnDisk, missing, notUTF8, failed
+
+        var statusText: String {
+            switch self {
+            case .changedOnDisk: "Not saved: file changed by another app (⌘S to resolve)"
+            case .missing: "Not saved: file was moved or deleted (⌘S to save it again)"
+            case .notUTF8: "Not saved: file isn’t UTF-8 (⌘S to convert and save)"
+            case .failed: "Couldn’t autosave (⌘S to try again)"
+            }
+        }
+    }
+
+    private(set) var autosaveProblem: AutosaveProblem?
+    /// Whether the current document has been written since it was opened.
+    private var hasBeenSaved = false
+
+    /// Autosave waits for a pause in typing, but never longer than the maximum delay.
+    private static let autosavePause: Duration = .seconds(1)
+    private static let autosaveMaximumDelay: Duration = .seconds(5)
+    @ObservationIgnored private var autosaveTask: Task<Void, Never>?
+    @ObservationIgnored private var firstUnsavedEdit: ContinuousClock.Instant?
+    /// The file's bytes as last read or written, to notice changes made by other apps.
+    @ObservationIgnored private var lastKnownData: Data?
+    /// False for files in another encoding, which are only converted by an explicit save.
+    @ObservationIgnored private var isUTF8 = true
 
     private var pdfExport: PDFExporter?
 
@@ -72,6 +110,9 @@ final class DocumentState {
     func save() -> Bool {
         guard !needsDocumentChoice else { return false }
         guard let url = fileURL else { return saveAs() }
+        if isDirty, let data = try? Data(contentsOf: url), data != lastKnownData {
+            return resolveConflict(at: url)
+        }
         return write(to: url)
     }
 
@@ -111,9 +152,11 @@ final class DocumentState {
         }
     }
 
-    /// If there are unsaved changes, asks whether to save them.
+    /// Autosaves pending changes. If that isn't possible (a document without a file yet, or an
+    /// autosave problem), asks whether to save them.
     /// - Returns: `true` if it is fine to proceed (saved or discarded), `false` if the user cancelled.
     func confirmDiscardingChanges() -> Bool {
+        autosave()
         guard isDirty else { return true }
         let alert = NSAlert()
         alert.messageText = "Do you want to save the changes made to “\(displayName)”?"
@@ -130,15 +173,88 @@ final class DocumentState {
         }
     }
 
+    // MARK: - Autosave
+
+    private func scheduleAutosave() {
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        guard fileURL != nil, isDirty else {
+            firstUnsavedEdit = nil
+            return
+        }
+        let now = ContinuousClock.now
+        let first = firstUnsavedEdit ?? now
+        firstUnsavedEdit = first
+        let deadline = min(now + Self.autosavePause, first + Self.autosaveMaximumDelay)
+        autosaveTask = Task { [weak self] in
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self?.autosave()
+        }
+    }
+
+    /// Writes pending changes to the document's file now, without ever showing an alert.
+    /// Does nothing for a document that has no file yet.
+    func autosave() {
+        cancelPendingAutosave()
+        guard let url = fileURL, isDirty else { return }
+        guard isUTF8 else {
+            autosaveProblem = .notUTF8
+            return
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            autosaveProblem = .missing
+            return
+        }
+        do {
+            guard try Data(contentsOf: url) == lastKnownData else {
+                autosaveProblem = .changedOnDisk
+                return
+            }
+            try writeText(to: url)
+        } catch {
+            autosaveProblem = .failed
+        }
+    }
+
+    private func cancelPendingAutosave() {
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        firstUnsavedEdit = nil
+    }
+
+    /// Asks which version to keep when both the editor and the file have changed.
+    /// - Returns: `false` if the user cancelled or the chosen action failed.
+    private func resolveConflict(at url: URL) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "“\(displayName)” has been changed by another application."
+        alert.informativeText = "You can replace the file with your version, or discard your changes and load the version on disk."
+        alert.addButton(withTitle: "Keep My Version")
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Load Version on Disk")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            return write(to: url)
+        case .alertThirdButtonReturn:
+            load(url)
+            return !isDirty
+        default:
+            return false
+        }
+    }
+
     // MARK: - File I/O
 
     private func load(_ url: URL) {
         do {
             let data = try Data(contentsOf: url)
-            let contents = String(data: data, encoding: .utf8)
+            let utf8Contents = String(data: data, encoding: .utf8)
+            let contents = utf8Contents
                 ?? String(data: data, encoding: .utf16)
                 ?? String(decoding: data, as: UTF8.self)
             replaceContents(text: contents, url: url)
+            lastKnownData = data
+            isUTF8 = utf8Contents != nil
             recentDocuments.note(url)
         } catch {
             Self.presentError(error, message: "“\(url.lastPathComponent)” couldn’t be opened.")
@@ -147,8 +263,7 @@ final class DocumentState {
 
     private func write(to url: URL) -> Bool {
         do {
-            try text.write(to: url, atomically: true, encoding: .utf8)
-            savedText = text
+            try writeText(to: url)
             fileURL = url
             fileSystemGeneration += 1
             recentDocuments.note(url)
@@ -159,10 +274,25 @@ final class DocumentState {
         }
     }
 
+    private func writeText(to url: URL) throws {
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        savedText = text
+        lastKnownData = Data(text.utf8)
+        isUTF8 = true
+        hasBeenSaved = true
+        autosaveProblem = nil
+        cancelPendingAutosave()
+    }
+
     private func replaceContents(text: String, url: URL?) {
         self.text = text
         savedText = text
         fileURL = url
+        lastKnownData = nil
+        isUTF8 = true
+        hasBeenSaved = false
+        autosaveProblem = nil
+        cancelPendingAutosave() // setting `text` above scheduled one
         loadID = UUID()
         needsDocumentChoice = false
     }

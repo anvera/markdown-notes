@@ -153,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         document.open(url)
     }
 
-    /// Single-window app: closing the window quits (after asking about unsaved changes),
+    /// Single-window app: closing the window quits (after saving, or asking about changes that can't be autosaved),
     /// except while exporting from the command line with the window hidden.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         commandLineExporter == nil
@@ -162,6 +162,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { openMainWindow?() }
         return true
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        document.autosave() // so other apps see the latest text
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

@@ -25,7 +25,7 @@ struct ContentView: View {
             }
         }
         .navigationTitle(document.needsDocumentChoice ? "Markdown Notes" : document.displayName)
-        .navigationSubtitle(document.isDirty ? "Edited" : "")
+        .navigationSubtitle(document.statusText)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
